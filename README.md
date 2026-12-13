@@ -59,3 +59,7 @@ IndexedDB stores:
 
 ## Mobile layout update
 The interface includes responsive layouts for narrow phone screens: horizontally scrollable navigation, stacked content sections, compact metric cards, mobile-friendly action buttons, and contained horizontal scrolling for wide data tables. After deploying an update, close and reopen the installed PWA or refresh the site so the new service-worker cache is applied.
+
+
+## Prompt template
+The **Template v1.0** menu contains a copyable legacy research prompt for 5-minute day-trading analysis using EMA 9 and EMA 20. It is intentionally separate from newer 1H workflows. Public 5-minute data may be unavailable or delayed; the prompt instructs the research model to mark unavailable values rather than invent them.

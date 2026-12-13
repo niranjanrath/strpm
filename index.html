@@ -20,6 +20,7 @@
         <button class="nav-item" data-view="compare">⇄ <span>Compare Stocks</span></button>
         <button class="nav-item" data-view="journal">▤ <span>Trade Journal</span></button>
         <button class="nav-item" data-view="settings">⚙ <span>Settings</span></button>
+        <button class="nav-item" data-view="template">▣ <span>Template v1.0</span></button>
       </nav>
       <div class="sidebar-bottom">
         <span class="status-dot"></span><span id="storageStatus">Local storage ready</span>
@@ -79,6 +80,19 @@
       <section id="journalView" class="view">
         <div class="section-toolbar"><div><h2>Trade journal</h2><p class="muted">Record actual executions and review them against your plan.</p></div><button class="btn primary" id="newTradeBtn">＋ Record trade</button></div>
         <div id="journalContent" class="panel table-wrap"></div>
+      </section>
+
+      <section id="templateView" class="view">
+        <div class="section-toolbar">
+          <div><h2>Research prompt template · Version 1.0</h2><p class="muted">Original 5-minute day-trading research prompt using EMA 9 and EMA 20. Copy it when preparing a 5-minute analysis.</p></div>
+          <span class="pill neutral">Legacy · 5-minute</span>
+        </div>
+        <article class="panel template-panel">
+          <div class="panel-head"><div><h3>US Stock Research & Day Trading JSON Generator</h3><p class="muted">Version 1.0 · 5-minute technical analysis</p></div><button class="btn primary" id="copyTemplateBtn">Copy prompt</button></div>
+          <p class="risk-note">This is a reference prompt only. It is separate from the newer 1H research approach. Public sources may not expose reliable 5-minute data; never invent missing values.</p>
+          <textarea id="templatePrompt" class="input template-text" readonly spellcheck="false" aria-label="Version 1.0 research prompt"></textarea>
+          <div class="template-footer"><span class="tiny muted">Select and copy manually if clipboard access is unavailable.</span><button class="btn secondary" id="selectTemplateBtn">Select all text</button></div>
+        </article>
       </section>
 
       <section id="settingsView" class="view">

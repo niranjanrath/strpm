@@ -21,8 +21,8 @@ function decisionClass(d){return d==="BUY"?"good":d==="AVOID"?"bad":"warn";}
 function toast(msg){const t=$("#toast");t.textContent=msg;t.classList.add("show");setTimeout(()=>t.classList.remove("show"),2600);}
 async function settings(){return await DB.get("settings","main")||defaults;}
 async function saveSettings(v){await DB.put("settings",{...defaults,...v,id:"main"});}
-function go(view){currentView=view;$$(".view").forEach(v=>v.classList.remove("active"));const target=$("#"+view+"View");if(target)target.classList.add("active");$$(".nav-item").forEach(b=>b.classList.toggle("active",b.dataset.view===view));$("#pageTitle").textContent=({dashboard:"Dashboard",stocks:"Stock Research",detail:"Stock Analysis",compare:"Compare Stocks",journal:"Trade Journal",settings:"Settings"})[view]||"Dashboard";render();}
-async function render(){if(currentView==="dashboard")await renderDashboard();if(currentView==="stocks")await renderStocks();if(currentView==="detail")await renderDetail();if(currentView==="compare")await renderCompare();if(currentView==="journal")await renderJournal();if(currentView==="settings")await renderSettings();}
+function go(view){currentView=view;$$(".view").forEach(v=>v.classList.remove("active"));const target=$("#"+view+"View");if(target)target.classList.add("active");$$(".nav-item").forEach(b=>b.classList.toggle("active",b.dataset.view===view));$("#pageTitle").textContent=({dashboard:"Dashboard",stocks:"Stock Research",detail:"Stock Analysis",compare:"Compare Stocks",journal:"Trade Journal",settings:"Settings",template:"Template v1.0"})[view]||"Dashboard";render();}
+async function render(){if(currentView==="template")return;if(currentView==="dashboard")await renderDashboard();if(currentView==="stocks")await renderStocks();if(currentView==="detail")await renderDetail();if(currentView==="compare")await renderCompare();if(currentView==="journal")await renderJournal();if(currentView==="settings")await renderSettings();}
 async function enrichedStocks(){const list=await DB.all("stocks"),cfg=await settings();return list.map(s=>({...s,analysis:Analysis.run(s,cfg)}));}
 async function renderDashboard(){const list=await enrichedStocks(),counts={BUY:0,WAIT:0,AVOID:0};list.forEach(s=>counts[s.analysis.decision]++);const stats=[["Stocks researched",list.length,"Imported JSON records"],["BUY setups",counts.BUY,"Rule-based screening"],["WAIT",counts.WAIT,"Need confirmation"],["AVOID",counts.AVOID,"Weak or unsuitable evidence"]];$("#statsGrid").innerHTML=stats.map(x=>`<div class="stat-card"><div class="stat-label">${x[0]}</div><div class="stat-value">${x[1]}</div><div class="stat-foot">${x[2]}</div></div>`).join("");const sorted=[...list].sort((a,b)=>new Date(b.importedAt||0)-new Date(a.importedAt||0)).slice(0,7);$("#recentStocks").innerHTML=sorted.length?tableStocks(sorted):empty("No stock research imported","Use Import JSON to add your first stock.");$("#decisionDistribution").innerHTML=Object.entries(counts).map(([k,v])=>`<div class="dist-row"><b>${k}</b><div class="bar"><span style="width:${list.length?v/list.length*100:0}%;background:${k==="BUY"?"var(--green)":k==="AVOID"?"var(--red)":"var(--amber)"}"></span></div><b>${v}</b></div>`).join("");$("#lastUpdated").textContent=list.length?`${list.length} stock${list.length===1?"":"s"} saved locally`:"No imports yet";}
 function tableStocks(list){return `<table><thead><tr><th>Ticker</th><th>Company</th><th>Price</th><th>Assessment</th><th>Decision</th><th>Data as of</th></tr></thead><tbody>${list.map(s=>`<tr><td><button class="table-link" data-open="${esc(s.ticker)}">${esc(s.ticker)}</button></td><td>${esc(s.company)}</td><td>${money(s.price)}</td><td>${esc(s.analysis.assessment)}</td><td><span class="pill ${decisionClass(s.analysis.decision)}">${s.analysis.decision}</span></td><td>${esc(s.data_as_of||"—")}</td></tr>`).join("")}</tbody></table>`;}
@@ -56,5 +56,103 @@ async function exportAll(){const [stocks,snapshots,trades,cfg]=await Promise.all
 async function exportOne(){const s=await DB.get("stocks",currentTicker);if(s)download(`${s.ticker.toLowerCase()}-research.json`,s.raw||s);}
 async function importBackup(file){try{const d=JSON.parse(await file.text());for(const s of (d.stocks||[]))await DB.put("stocks",s);for(const t of (d.trades||[]))await DB.add("trades",t);if(d.settings)await saveSettings(d.settings);toast("Backup imported");render();}catch(e){toast("Backup import failed: "+e.message);}}
 async function deleteStock(){if(!currentTicker||!confirm(`Delete ${currentTicker} and its current research record? Historical snapshots are retained.`))return;await DB.del("stocks",currentTicker);toast("Stock deleted");go("stocks");}
-function bind(){ $$(".nav-item").forEach(b=>b.addEventListener("click",()=>go(b.dataset.view)));$$("[data-goto]").forEach(b=>b.addEventListener("click",()=>go(b.dataset.goto)));$("#openImportBtn").onclick=openImport;$("#openImportBtn2").onclick=openImport;$("#importBtn").onclick=doImport;$("#sampleBtn").onclick=()=>{$("#jsonInput").value=JSON.stringify(sample,null,2);$("#pasteTab").classList.remove("hidden");$("#fileTab").classList.add("hidden");$$(".tab").forEach((t,i)=>t.classList.toggle("active",i===0));};$$(".tab").forEach(t=>t.onclick=()=>{$$(".tab").forEach(x=>x.classList.toggle("active",x===t));$("#pasteTab").classList.toggle("hidden",t.dataset.tab!=="paste");$("#fileTab").classList.toggle("hidden",t.dataset.tab!=="file");});$("#jsonFile").onchange=async e=>{const f=e.target.files[0];if(f){importFileText=await f.text();$("#fileName").textContent=f.name;}};$("#stockSearch").oninput=renderStocks;$("#decisionFilter").onchange=renderStocks;document.body.addEventListener("click",e=>{const open=e.target.closest("[data-open]");if(open){currentTicker=open.dataset.open;go("detail");}const del=e.target.closest("[data-trade-delete]");if(del&&confirm("Delete this trade record?"))DB.del("trades",Number(del.dataset.tradeDelete)).then(renderJournal);});$("#backToStocks").onclick=()=>go("stocks");$("#deleteStockBtn").onclick=deleteStock;$("#exportOneBtn").onclick=exportOne;$("#exportAllBtn").onclick=exportAll;$("#exportAllBtn2").onclick=exportAll;$("#backupInput").onchange=e=>e.target.files[0]&&importBackup(e.target.files[0]);$("#newTradeBtn").onclick=()=>{$("#tradeForm").reset();$("#tradeForm").elements.date.value=new Date().toISOString().slice(0,10);$("#tradeDialog").showModal();};$("#tradeForm").onsubmit=async e=>{e.preventDefault();const f=new FormData(e.target),t=Object.fromEntries(f.entries());t.ticker=t.ticker.toUpperCase();["entry","exit","stop","plannedEntry","quantity"].forEach(k=>t[k]=t[k]===""?null:Number(t[k]));await DB.add("trades",t);$("#tradeDialog").close();toast("Trade saved");renderJournal();};$("#settingsForm").onsubmit=async e=>{e.preventDefault();const f=new FormData(e.target);await saveSettings({capital:Number(f.get("capital")),risk:Number(f.get("risk")),rr:Number(f.get("rr")),maxTrades:Number(f.get("maxTrades")),currency:f.get("currency"),timeframe:f.get("timeframe")});toast("Settings saved");};}
+const TEMPLATE_V1 = `US Stock Research & Day Trading JSON Generator — Version 1.0 (5-minute)
+
+You are my US stock research analyst and day-trading decision-support assistant. Research the US-listed stock: [ENTER TICKER].
+
+Search the web now. Use the latest publicly accessible, verifiable information and generate exactly one valid JSON object for my Stock Trading Research Desk PWA. My objective is to shortlist 3–5 stocks for a US trading session through company research, catalysts, 5-minute technical analysis and predefined risk management. This is decision support, not automated trading or a guarantee of profit.
+
+CORE RULES
+- Prefer company investor relations, SEC filings, Nasdaq/NYSE, Reuters, Bloomberg, CNBC and reputable financial data providers.
+- Cite source URLs and publication/access timestamps for material claims.
+- Never invent prices, indicator values, news, analyst ratings, support/resistance or trading levels. Use null and explain missing data.
+- Distinguish verified facts, analyst opinions and your interpretation.
+- Do not mix 5-minute and daily indicator values. Use completed 5-minute candles and record the latest completed candle timestamp.
+- If reliable 5-minute data is unavailable, do not substitute daily indicators. Mark unavailable values null, lower data_quality and normally choose WAIT.
+- Never force a BUY recommendation.
+
+1. COMPANY AND CATALYST
+Research company overview, industry/sector, latest announcements, earnings, products, contracts, partnerships, regulatory developments, analyst upgrades/downgrades, price-target changes and upcoming catalysts. Prioritise primary sources. Identify publication dates and explain why the stock may be relevant today. Classify catalyst_type as earnings, news, analyst, sector, macro or none. Do not present stale news as new.
+
+2. MARKET AND SECTOR
+Assess S&P 500, Nasdaq Composite or Nasdaq 100, relevant sector ETF, macroeconomic events and sector news. Set market_bias and sector_bias to bullish, neutral or bearish and explain why.
+
+3. PRIMARY TECHNICAL ANALYSIS — 5-MINUTE
+Use consistent, completed 5-minute OHLCV candles. Research or calculate: latest price; regular-session cumulative VWAP; EMA 9; EMA 20; RSI 14; RVOL; 5-minute support and resistance. EMA 9 and EMA 20 must be calculated from 5-minute closing prices. Never substitute EMA 10 for EMA 9 or daily values for 5-minute values. Verify the source timeframe. A displayed quote alone does not prove availability of 5-minute history. Do not calculate from insufficient candle history.
+
+Interpretation: price above VWAP can indicate intraday strength; EMA 9 above EMA 20 supports short-term positive momentum; RSI above/below 50 can support positive/negative momentum but must not be used alone. RVOL should compare volume with a meaningful historical baseline for the same intraday period. Do not compare one 5-minute bar with full-day volume and call it RVOL. A breakout without volume confirmation deserves caution.
+
+4. DAILY TREND CONFIRMATION
+Use daily candles separately for broader context. Assess daily trend and important daily support/resistance. Set daily_trend and intraday_trend (5-minute). Never mix daily indicators into 5-minute fields.
+
+5. SUPPORT AND RESISTANCE
+Use recent 5-minute swing highs/lows, repeated reaction areas, consolidation zones, breakout levels and relevant previous daily highs/lows. Explain why levels matter. Do not invent levels from arbitrary percentages or analyst targets. Return null if reliable history is unavailable.
+
+6. VOLUME AND MOMENTUM
+Explain price versus VWAP, EMA 9 versus EMA 20, RSI confirmation, volume confirmation, proximity to key levels, whether a recovery has meaningful volume or is a low-volume bounce, and whether 5-minute and daily trends agree. Treat indicators as combined evidence, not standalone signals.
+
+7. ANALYSTS AND CATALYSTS
+Summarise latest verifiable Buy/Hold/Sell opinions, upgrades/downgrades, average or median target if available, upcoming earnings and known events. Include publication dates and URLs. Analyst consensus is context, not a 5-minute entry trigger. Flag stale or unavailable information.
+
+8. CONDITIONAL TRADING PLAN
+Only create a long setup when evidence supports one. Define observable entry trigger, entry, stop-loss, target, optional extension target, invalidation and reward-to-risk ratio. Possible triggers include confirmed breakout, successful retest, or positive momentum with volume confirmation. Do not invent prices to complete the schema. If no valid setup exists, set numerical plan fields null and explain why. Validate reward/risk arithmetic.
+
+9. DECISION FRAMEWORK
+Evaluate catalyst, market, sector, 5-minute trend, momentum, volume, price structure, risk/reward and data quality. Set assessment bullish, neutral or bearish. Decision: buy only when a valid conditional setup has sufficient evidence and predefined risk; wait when confirmation/data is missing; avoid when evidence is unfavourable, risk excessive or data unreliable. A positive indicator score alone is never sufficient for BUY.
+
+10. DATA QUALITY
+Set data_quality HIGH, MEDIUM or LOW. HIGH means important data is recent, sourced and consistent; MEDIUM means some inputs are delayed/incomplete; LOW means important information cannot be verified. Data quality is not probability of profit. List limitations.
+
+11. OUTPUT — EXACT JSON ONLY
+Return one valid JSON object, no Markdown or surrounding explanation. Use double quotes, null for unavailable numbers, no comments/trailing commas, and ISO 8601 timestamps with timezone. Follow this schema:
+
+{
+  "schema_version": "1.0",
+  "ticker": "",
+  "company": "",
+  "why_today": "",
+  "catalyst_type": "none",
+  "catalyst": "",
+  "analyst": "",
+  "sector": "",
+  "sector_bias": "neutral",
+  "market": "",
+  "market_bias": "neutral",
+  "data_as_of": "",
+  "data_delay": "delayed",
+  "data_source": "",
+  "price": null,
+  "vwap": null,
+  "ema9": null,
+  "ema20": null,
+  "rsi": null,
+  "rvol": null,
+  "support": null,
+  "resistance": null,
+  "sources": [{"url": "", "note": "", "published_at": "", "accessed_at": ""}],
+  "interpretation": "",
+  "daily_trend": "sideways",
+  "intraday_trend": "sideways",
+  "volume_read": "",
+  "assessment": "neutral",
+  "assessment_reason": "",
+  "data_quality": "low",
+  "data_limitations": [],
+  "indicator_timeframe": "5m",
+  "indicator_data_as_of": "",
+  "last_completed_candle": "",
+  "session_type": "regular",
+  "session_timezone": "America/New_York",
+  "plan": {"trigger": "", "entry": null, "stop": null, "target": null, "invalidation": "", "reward_risk": null},
+  "suggested_decision": {"value": "wait", "reason": ""}
+}
+
+FINAL VALIDATION
+Confirm ticker/company, catalyst freshness, source credibility, 5-minute timeframe of EMA 9/EMA 20/RSI/VWAP/RVOL, completed-candle timestamp, session consistency, support/resistance evidence, plan arithmetic and decision consistency. If 5-minute data cannot be verified, do not fabricate it: return null, explain the limitation, lower data_quality and prefer WAIT or AVOID. The JSON must represent the best verifiable public evidence available at research time.`;
+
+function bind(){ $$(".nav-item").forEach(b=>b.addEventListener("click",()=>go(b.dataset.view)));$$("[data-goto]").forEach(b=>b.addEventListener("click",()=>go(b.dataset.goto)));$("#openImportBtn").onclick=openImport;$("#openImportBtn2").onclick=openImport;$("#importBtn").onclick=doImport;$("#sampleBtn").onclick=()=>{$("#jsonInput").value=JSON.stringify(sample,null,2);$("#pasteTab").classList.remove("hidden");$("#fileTab").classList.add("hidden");$$(".tab").forEach((t,i)=>t.classList.toggle("active",i===0));};$$(".tab").forEach(t=>t.onclick=()=>{$$(".tab").forEach(x=>x.classList.toggle("active",x===t));$("#pasteTab").classList.toggle("hidden",t.dataset.tab!=="paste");$("#fileTab").classList.toggle("hidden",t.dataset.tab!=="file");});$("#jsonFile").onchange=async e=>{const f=e.target.files[0];if(f){importFileText=await f.text();$("#fileName").textContent=f.name;}};$("#stockSearch").oninput=renderStocks;$("#decisionFilter").onchange=renderStocks;document.body.addEventListener("click",e=>{const open=e.target.closest("[data-open]");if(open){currentTicker=open.dataset.open;go("detail");}const del=e.target.closest("[data-trade-delete]");if(del&&confirm("Delete this trade record?"))DB.del("trades",Number(del.dataset.tradeDelete)).then(renderJournal);});$("#backToStocks").onclick=()=>go("stocks");$("#deleteStockBtn").onclick=deleteStock;$("#exportOneBtn").onclick=exportOne;$("#exportAllBtn").onclick=exportAll;$("#exportAllBtn2").onclick=exportAll;$("#backupInput").onchange=e=>e.target.files[0]&&importBackup(e.target.files[0]);$("#newTradeBtn").onclick=()=>{$("#tradeForm").reset();$("#tradeForm").elements.date.value=new Date().toISOString().slice(0,10);$("#tradeDialog").showModal();};$("#tradeForm").onsubmit=async e=>{e.preventDefault();const f=new FormData(e.target),t=Object.fromEntries(f.entries());t.ticker=t.ticker.toUpperCase();["entry","exit","stop","plannedEntry","quantity"].forEach(k=>t[k]=t[k]===""?null:Number(t[k]));await DB.add("trades",t);$("#tradeDialog").close();toast("Trade saved");renderJournal();};$("#settingsForm").onsubmit=async e=>{e.preventDefault();const f=new FormData(e.target);await saveSettings({capital:Number(f.get("capital")),risk:Number(f.get("risk")),rr:Number(f.get("rr")),maxTrades:Number(f.get("maxTrades")),currency:f.get("currency"),timeframe:f.get("timeframe")});toast("Settings saved");};
+  const promptBox=$("#templatePrompt"); if(promptBox)promptBox.value=TEMPLATE_V1;
+  $("#copyTemplateBtn")?.addEventListener("click",async()=>{try{await navigator.clipboard.writeText(TEMPLATE_V1);toast("Version 1.0 prompt copied");}catch{promptBox.focus();promptBox.select();toast("Clipboard unavailable — prompt selected for manual copy");}});
+  $("#selectTemplateBtn")?.addEventListener("click",()=>{promptBox.focus();promptBox.select();});
+}
 (async()=>{try{await DB.open();await settings().then(s=>saveSettings(s));$("#storageStatus").textContent="IndexedDB ready";bind();go("dashboard");if("serviceWorker"in navigator&&location.protocol!=="file:")navigator.serviceWorker.register("./service-worker.js").catch(()=>{});}catch(e){$("#storageStatus").textContent="Storage unavailable";console.error(e);toast("Could not initialise local database.");}})();
