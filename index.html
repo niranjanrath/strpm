@@ -1,0 +1,142 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0b1220">
+  <meta name="description" content="Local-first stock research and day-trading decision support dashboard.">
+  <link rel="manifest" href="manifest.json">
+  <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="css/styles.css">
+  <title>Stock Research Desk</title>
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar">
+      <div class="brand"><span class="brand-mark">↗</span><span>Stock Research<br>Desk</span></div>
+      <nav>
+        <button class="nav-item active" data-view="dashboard">▦ <span>Dashboard</span></button>
+        <button class="nav-item" data-view="stocks">◫ <span>Stock Research</span></button>
+        <button class="nav-item" data-view="compare">⇄ <span>Compare Stocks</span></button>
+        <button class="nav-item" data-view="journal">▤ <span>Trade Journal</span></button>
+        <button class="nav-item" data-view="settings">⚙ <span>Settings</span></button>
+      </nav>
+      <div class="sidebar-bottom">
+        <span class="status-dot"></span><span id="storageStatus">Local storage ready</span>
+        <small>Offline-first · No broker connection</small>
+      </div>
+    </aside>
+
+    <main class="main">
+      <header class="topbar">
+        <div><div class="eyebrow">TRADING WORKSPACE</div><h1 id="pageTitle">Dashboard</h1></div>
+        <div class="top-actions">
+          <button class="btn secondary" id="exportAllBtn">Export backup</button>
+          <button class="btn primary" id="openImportBtn">＋ Import JSON</button>
+        </div>
+      </header>
+
+      <section id="dashboardView" class="view active">
+        <div class="welcome-row">
+          <div><h2>Research overview</h2><p class="muted">A clear view of your imported stock opportunities.</p></div>
+          <span class="pill neutral" id="lastUpdated">No imports yet</span>
+        </div>
+        <div class="stats-grid" id="statsGrid"></div>
+        <div class="content-grid dashboard-grid">
+          <article class="panel span-2">
+            <div class="panel-head"><div><h3>Recent stock research</h3><p class="muted">Latest imported analysis</p></div><button class="text-btn" data-goto="stocks">View all →</button></div>
+            <div id="recentStocks" class="table-wrap"></div>
+          </article>
+          <article class="panel">
+            <div class="panel-head"><div><h3>Decision distribution</h3><p class="muted">Current imported assessments</p></div></div>
+            <div id="decisionDistribution" class="distribution"></div>
+          </article>
+        </div>
+      </section>
+
+      <section id="stocksView" class="view">
+        <div class="section-toolbar">
+          <div><h2>Stock research</h2><p class="muted">Import, review and manage your stock research.</p></div>
+          <div class="toolbar-controls">
+            <input id="stockSearch" class="input search" placeholder="Search ticker or company…">
+            <select id="decisionFilter" class="input"><option value="">All decisions</option><option>BUY</option><option>WAIT</option><option>AVOID</option></select>
+            <button class="btn primary" id="openImportBtn2">＋ Import JSON</button>
+          </div>
+        </div>
+        <div id="stocksList" class="stock-grid"></div>
+      </section>
+
+      <section id="detailView" class="view">
+        <div class="detail-toolbar"><button class="text-btn" id="backToStocks">← All stocks</button><div class="toolbar-controls"><button class="btn secondary" id="exportOneBtn">Export JSON</button><button class="btn danger-outline" id="deleteStockBtn">Delete</button></div></div>
+        <div id="stockDetail"></div>
+      </section>
+
+      <section id="compareView" class="view">
+        <div><h2>Compare stocks</h2><p class="muted">Compare the imported facts and rule-based assessment for your watchlist.</p></div>
+        <div id="compareContent" class="panel table-wrap"></div>
+      </section>
+
+      <section id="journalView" class="view">
+        <div class="section-toolbar"><div><h2>Trade journal</h2><p class="muted">Record actual executions and review them against your plan.</p></div><button class="btn primary" id="newTradeBtn">＋ Record trade</button></div>
+        <div id="journalContent" class="panel table-wrap"></div>
+      </section>
+
+      <section id="settingsView" class="view">
+        <div class="settings-layout">
+          <article class="panel">
+            <div class="panel-head"><div><h3>Trading configuration</h3><p class="muted">Defaults used by position sizing and trade-plan calculations.</p></div></div>
+            <form id="settingsForm" class="form-grid">
+              <label>Trading capital (€)<input class="input" type="number" min="0" step="0.01" name="capital" required></label>
+              <label>Maximum risk per trade (€)<input class="input" type="number" min="0" step="0.01" name="risk" required></label>
+              <label>Minimum risk/reward ratio<input class="input" type="number" min="0.1" step="0.1" name="rr" required></label>
+              <label>Maximum trades per day<input class="input" type="number" min="1" step="1" name="maxTrades" required></label>
+              <label>Trading currency<select class="input" name="currency"><option>EUR</option><option>USD</option><option>GBP</option></select></label>
+              <label>Preferred timeframe<select class="input" name="timeframe"><option>Intraday (5-minute)</option><option>Intraday (15-minute)</option><option>Daily</option></select></label>
+              <div class="form-actions"><button class="btn primary" type="submit">Save settings</button></div>
+            </form>
+          </article>
+          <article class="panel">
+            <div class="panel-head"><div><h3>Data management</h3><p class="muted">Your data stays in this browser.</p></div></div>
+            <p class="muted">Export a JSON backup regularly. Clearing browser data or uninstalling the browser profile can remove local records.</p>
+            <div class="stack-actions"><button class="btn secondary" id="exportAllBtn2">Export all data</button><label class="btn secondary file-label">Import backup<input type="file" id="backupInput" accept=".json,application/json" hidden></label></div>
+            <p class="tiny muted">This app does not fetch live market prices, validate news independently, or connect to a broker.</p>
+          </article>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <dialog id="importDialog" class="modal">
+    <form method="dialog" class="modal-head"><div><h2>Import stock research</h2><p class="muted">Paste one stock JSON object or choose a JSON file.</p></div><button class="icon-btn" value="cancel" aria-label="Close">✕</button></form>
+    <div class="modal-body">
+      <div class="tabs"><button class="tab active" data-tab="paste">Paste JSON</button><button class="tab" data-tab="file">Upload file</button></div>
+      <div id="pasteTab"><textarea id="jsonInput" class="input code-input" spellcheck="false" placeholder='Paste your stock research JSON here…'></textarea></div>
+      <div id="fileTab" class="hidden"><label class="dropzone">Choose JSON file<input type="file" id="jsonFile" accept=".json,application/json" hidden><span id="fileName" class="muted">No file selected</span></label></div>
+      <div id="importMessage" class="message hidden"></div>
+      <div class="modal-actions"><button class="btn secondary" id="sampleBtn" type="button">Load sample NVDA</button><button class="btn primary" id="importBtn" type="button">Validate & import</button></div>
+    </div>
+  </dialog>
+
+  <dialog id="tradeDialog" class="modal small-modal">
+    <form method="dialog" class="modal-head"><div><h2>Record a trade</h2><p class="muted">Capture the actual execution.</p></div><button class="icon-btn" value="cancel">✕</button></form>
+    <form id="tradeForm" class="modal-body form-grid">
+      <label>Ticker<input class="input" name="ticker" required></label>
+      <label>Trade date<input class="input" type="date" name="date" required></label>
+      <label>Planned entry<input class="input" type="number" step="any" name="plannedEntry"></label>
+      <label>Actual entry<input class="input" type="number" step="any" name="entry" required></label>
+      <label>Stop-loss<input class="input" type="number" step="any" name="stop"></label>
+      <label>Exit price<input class="input" type="number" step="any" name="exit"></label>
+      <label>Quantity<input class="input" type="number" step="any" name="quantity" required></label>
+      <label>Reason / lessons<textarea class="input" name="notes" rows="3"></textarea></label>
+      <div class="form-actions"><button class="btn primary" type="submit">Save trade</button></div>
+    </form>
+  </dialog>
+
+  <div id="toast" class="toast" role="status"></div>
+  <script src="js/db.js"></script>
+  <script src="js/validation.js"></script>
+  <script src="js/analysis-engine.js"></script>
+  <script src="js/risk-calculator.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
