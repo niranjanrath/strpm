@@ -14,13 +14,13 @@
   <div class="app-shell">
     <aside class="sidebar">
       <div class="brand"><span class="brand-mark">↗</span><span>Stock Research<br>Desk</span></div>
-      <nav>
+      <nav aria-label="Main navigation">
+        <button class="nav-item template-nav" data-view="template" aria-label="Open Version 1.0 five-minute prompt template">▣ <span>Template v1.0</span></button>
         <button class="nav-item active" data-view="dashboard">▦ <span>Dashboard</span></button>
         <button class="nav-item" data-view="stocks">◫ <span>Stock Research</span></button>
         <button class="nav-item" data-view="compare">⇄ <span>Compare Stocks</span></button>
         <button class="nav-item" data-view="journal">▤ <span>Trade Journal</span></button>
         <button class="nav-item" data-view="settings">⚙ <span>Settings</span></button>
-        <button class="nav-item" data-view="template">▣ <span>Template v1.0</span></button>
       </nav>
       <div class="sidebar-bottom">
         <span class="status-dot"></span><span id="storageStatus">Local storage ready</span>
@@ -90,6 +90,12 @@
         <article class="panel template-panel">
           <div class="panel-head"><div><h3>US Stock Research & Day Trading JSON Generator</h3><p class="muted">Version 1.0 · 5-minute technical analysis</p></div><button class="btn primary" id="copyTemplateBtn">Copy prompt</button></div>
           <p class="risk-note">This is a reference prompt only. It is separate from the newer 1H research approach. Public sources may not expose reliable 5-minute data; never invent missing values.</p>
+          <div class="template-settings">
+            <div class="template-setting"><label for="technicalLookback">Technical history lookback</label><select id="technicalLookback" class="input"><option value="50">50 completed 5-minute candles · Standard</option><option value="75">75 candles · Wider</option><option value="100">100 candles · Broad</option><option value="150">150 candles · Extended</option></select></div>
+            <div class="template-setting"><label for="structureLookback">Support/resistance lookback</label><select id="structureLookback" class="input"><option value="20">20 candles · Standard</option><option value="30" selected>30 candles · Wider</option><option value="50">50 candles · Broad</option><option value="75">75 candles · Extended</option></select></div>
+            <div class="template-setting"><label for="rvolLookback">RVOL comparison history</label><select id="rvolLookback" class="input"><option value="10">10 prior sessions</option><option value="20" selected>20 prior sessions · Standard</option><option value="30">30 prior sessions · Wider</option></select></div>
+          </div>
+          <div class="template-footer"><span class="tiny muted">Adjust the lookback settings to regenerate the prompt.</span><button class="btn secondary" id="resetTemplateBtn">Reset defaults</button></div>
           <textarea id="templatePrompt" class="input template-text" readonly spellcheck="false" aria-label="Version 1.0 research prompt"></textarea>
           <div class="template-footer"><span class="tiny muted">Select and copy manually if clipboard access is unavailable.</span><button class="btn secondary" id="selectTemplateBtn">Select all text</button></div>
         </article>

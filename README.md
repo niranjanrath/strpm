@@ -63,3 +63,12 @@ The interface includes responsive layouts for narrow phone screens: horizontally
 
 ## Prompt template
 The **Template v1.0** menu contains a copyable legacy research prompt for 5-minute day-trading analysis using EMA 9 and EMA 20. It is intentionally separate from newer 1H workflows. Public 5-minute data may be unavailable or delayed; the prompt instructs the research model to mark unavailable values rather than invent them.
+
+## Dynamic Version 1.0 prompt lookbacks
+
+The Template v1.0 page now lets you adjust the research prompt before copying it:
+- Technical history: 50, 75, 100 or 150 completed 5-minute candles.
+- Support/resistance structure: 20, 30, 50 or 75 completed 5-minute candles.
+- RVOL comparison: 10, 20 or 30 prior regular sessions.
+
+Changing a setting regenerates the prompt preview. Copy prompt copies the current configuration; Reset defaults restores 50 / 30 / 20. The original EMA 9 / EMA 20 and 5-minute methodology remains unchanged. These lookback settings request more historical context; they do not guarantee that public sources expose that data. Missing data must still be reported rather than fabricated.

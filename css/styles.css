@@ -61,3 +61,15 @@ img, canvas, svg { max-width:100%; }
   .metric-grid { grid-template-columns:repeat(2,minmax(0,1fr)); }
   .nav-item { padding:8px; font-size:11px; }
 }
+
+/* Keep the legacy prompt easy to find on desktop and mobile. */
+.nav-item.template-nav { border:1px solid #477cff66; background:#142746; color:#bcd2ff; }
+.nav-item.template-nav:hover, .nav-item.template-nav.active { background:#244579; color:#fff; }
+.nav-item.template-nav.active { box-shadow:inset 3px 0 var(--green); }
+@media (max-width:760px) {
+  .sidebar nav { scroll-snap-type:x proximity; }
+  .nav-item { scroll-snap-align:start; }
+  .nav-item.template-nav { order:-1; }
+}
+
+.template-settings{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:16px 0}.template-setting{display:grid;gap:7px;min-width:0}.template-setting label{font-size:12px;color:var(--muted)}.template-setting .input{width:100%;font-size:12px}.template-panel .template-footer{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:10px 0 14px}.template-text{width:100%;min-height:520px;resize:vertical;font:12px/1.55 ui-monospace,SFMono-Regular,Consolas,monospace;white-space:pre;overflow:auto}@media(max-width:760px){.template-settings{grid-template-columns:1fr}.template-panel .template-footer{align-items:flex-start;flex-direction:column}.template-text{min-height:440px}}

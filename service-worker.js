@@ -1,4 +1,4 @@
-const CACHE="stock-research-desk-v3";
+const CACHE="stock-research-desk-v5";
 const ASSETS=["./","./index.html","./manifest.json","./css/styles.css","./js/db.js","./js/validation.js","./js/analysis-engine.js","./js/risk-calculator.js","./js/app.js","./icons/icon.svg"];
 self.addEventListener("install",e=>e.waitUntil(caches.open(CACHE).then(c=>c.addAll(ASSETS))));
 self.addEventListener("activate",e=>e.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(k=>k!==CACHE).map(k=>caches.delete(k))))));
